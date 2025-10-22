@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Postman CRUD App</title>
+  <style>
+    /* --- Global Styles --- */
+    * {
+      box-sizing: border-box;
+      transition: all 0.3s ease;
+    }
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+      margin: 0;
+      padding: 0;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    h1 {
+      margin: 30px 0 20px;
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      font-weight: 600;
+    }
+
+    /* --- Form Styles --- */
+    form {
+      background: white;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      width: 90%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    input, textarea {
+      font-size: 1rem;
+      padding: 10px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: #a18cd1;
+      box-shadow: 0 0 5px rgba(161,140,209,0.5);
+    }
+    textarea {
+      resize: none;
+      min-height: 80px;
+    }
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      color: white;
+      background: linear-gradient(90deg, #a18cd1, #fbc2eb);
+    }
+    button:hover {
+      transform: scale(1.03);
+      box-shadow: 0 5px 15px rgba(161,140,209,0.3);
+    }
+
+    /* --- Item List --- */
+    #itemList {
+      margin-top: 30px;
+      width: 90%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 50px;
+    }
+    .item {
+      background: white;
+      padding: 15px 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      animation: fadeIn 0.3s ease;
+    }
+    .item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    }
+    .item-info {
+      flex: 1;
+    }
+    .item-info strong {
+      font-size: 1.1rem;
+      color: #6a4c93;
+    }
+    .item-info small {
+      display: block;
+      color: #555;
+      margin-top: 3px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    .actions button {
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      color: white;
+      font-weight: 500;
+    }
+    .edit {
+      background: linear-gradient(90deg, #f6d365, #fda085);
+    }
+    .delete {
+      background: linear-gradient(90deg, #ff6a88, #ff99ac);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <h1>✨ Postman CRUD App ✨</h1>
+
+  <form id="itemForm">
+    <input type="hidden" id="itemId" />
+    <input type="text" id="name" placeholder="Enter item name" required />
+    <textarea id="description" placeholder="Enter item description" required></textarea>
+    <button type="submit">Save Item</button>
+  </form>
+
+  <div id="itemList"></div>
+
+  <script>
+    const apiUrl = "http://localhost:3000/api/items";
+    const form = document.getElementById("itemForm");
+    const itemList = document.getElementById("itemList");
+    const idField = document.getElementById("itemId");
+    const nameField = document.getElementById("name");
+    const descField = document.getElementById("description");
+
+    async function fetchItems() {
+      const res = await fetch(apiUrl);
+      const items = await res.json();
+      itemList.innerHTML = "";
+      if (items.length === 0) {
+        itemList.innerHTML = "<p style='text-align:center;color:white;'>No items yet. Add one above! 🌸</p>";
+        return;
+      }
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="item-info">
+            <strong>${item.name}</strong>
+            <small>${item.description}</small>
+          </div>
+          <div class="actions">
+            <button class="edit" onclick="editItem(${item.id}, '${item.name}', '${item.description}')">Edit</button>
+            <button class="delete" onclick="deleteItem(${item.id})">Delete</button>
+          </div>
+        `;
+        itemList.appendChild(div);
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = nameField.value.trim();
+      const description = descField.value.trim();
+      const id = idField.value;
+
+      if (!name || !description) return alert("Please fill all fields!");
+
+      if (id) {
+        await fetch(`${apiUrl}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, description }),
+        });
+      } else {
+        await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, description }),
+        });
+      }
+
+      form.reset();
+      idField.value = "";
+      fetchItems();
+    });
+
+    async function deleteItem(id) {
+      if (!confirm("Delete this item?")) return;
+      await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+      fetchItems();
+    }
+
+    function editItem(id, name, description) {
+      idField.value = id;
+      nameField.value = name;
+      descField.value = description;
+      nameField.focus();
+    }
+
+    fetchItems();
+  </script>
+</body>
+</html>
